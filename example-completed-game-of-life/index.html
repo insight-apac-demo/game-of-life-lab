@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conway's Game of Life</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121417;
+      --panel: #1c1f24;
+      --border: #2c3038;
+      --accent: #4fd1c5;
+      --accent-hover: #6ee0d5;
+      --text: #e6e8eb;
+      --text-muted: #9aa1ab;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    h1 {
+      margin: 0.5rem 0 0;
+      font-size: clamp(1.25rem, 4vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-align: center;
+      color: var(--text);
+    }
+
+    #canvas-wrapper {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: center;
+      padding: 0.75rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      display: block;
+      background: #0a0b0d;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #controls {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    #controls button {
+      flex: 1 1 auto;
+      min-width: 5.5rem;
+      padding: 0.6rem 1.1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    #controls button:hover {
+      background: #24282f;
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    #controls button:active {
+      transform: scale(0.97);
+    }
+
+    #controls button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 480px) {
+      #controls button {
+        min-width: 40%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Conway's Game of Life</h1>
+
+  <div id="canvas-wrapper">
+    <canvas id="game-canvas" width="600" height="600"></canvas>
+  </div>
+
+  <div id="controls">
+    <button id="start-btn">Start</button>
+    <button id="stop-btn">Stop</button>
+    <button id="step-btn">Step</button>
+    <button id="clear-btn">Clear</button>
+    <button id="random-btn">Random</button>
+  </div>
+
+  <script>
+    // Game of Life logic will go here
+
+    // Create a 2D grid of size rows x cols, initialized to all dead (0)
+    function createGrid(rows, cols) {
+      const grid = [];
+      for (let i = 0; i < rows; i++) {
+        grid[i] = [];
+        for (let j = 0; j < cols; j++) {
+          grid[i][j] = 0; // Dead cell
+        }
+      }
+      return grid;
+    }
+
+    // Draw the grid on the canvas: each live cell is a bright, high-contrast square on a dark background
+    function drawGrid(ctx, grid, cellSize) {
+      ctx.fillStyle = '#0a0b0d';
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      for (let i = 0; i < grid.length; i++) {
+        for (let j = 0; j < grid[i].length; j++) {
+          if (grid[i][j] === 1) {
+            ctx.fillStyle = '#4fd1c5';
+            ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+          } else {
+            ctx.strokeStyle = '#22262d';
+            ctx.strokeRect(j * cellSize, i * cellSize, cellSize, cellSize);
+          }
+        }
+      }
+    }
+
+    // Count the live neighbors of a cell (row, col), without wrapping around edges
+    function countLiveNeighbors(grid, row, col) {
+      let count = 0;
+      for (let di = -1; di <= 1; di++) {
+        for (let dj = -1; dj <= 1; dj++) {
+          if (di === 0 && dj === 0) continue;
+          const ni = row + di;
+          const nj = col + dj;
+          if (ni >= 0 && ni < grid.length && nj >= 0 && nj < grid[ni].length) {
+            count += grid[ni][nj];
+          }
+        }
+      }
+      return count;
+    }
+
+    // Compute the next generation of the grid using Conway's Game of Life rules, without mutating the original grid
+    function nextGeneration(grid) {
+      const rows = grid.length;
+      const cols = rows > 0 ? grid[0].length : 0;
+      const newGrid = createGrid(rows, cols);
+
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          const liveNeighbors = countLiveNeighbors(grid, i, j);
+          const isAlive = grid[i][j] === 1;
+
+          if (isAlive && (liveNeighbors === 2 || liveNeighbors === 3)) {
+            newGrid[i][j] = 1;
+          } else if (!isAlive && liveNeighbors === 3) {
+            newGrid[i][j] = 1;
+          } else {
+            newGrid[i][j] = 0;
+          }
+        }
+      }
+
+      return newGrid;
+    }
+
+// Get the canvas and 2D context, create the grid based on canvas size and a fixed cell size, then draw the initial grid
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const cellSize = 10;
+    const rows = Math.floor(canvas.height / cellSize);
+    const cols = Math.floor(canvas.width / cellSize);
+    let grid = createGrid(rows, cols);
+    drawGrid(ctx, grid, cellSize);
+
+    // Toggle the cell under the mouse between alive and dead, then redraw
+    canvas.addEventListener('click', (event) => {
+      const rect = canvas.getBoundingClientRect();
+      // Scale from the canvas's on-screen (CSS) size to its internal drawing resolution,
+      // since the canvas is now responsive and may be displayed at a different size.
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (event.clientX - rect.left) * scaleX;
+      const y = (event.clientY - rect.top) * scaleY;
+      const col = Math.floor(x / cellSize);
+      const row = Math.floor(y / cellSize);
+
+      if (row >= 0 && row < rows && col >= 0 && col < cols) {
+        grid[row][col] = grid[row][col] === 1 ? 0 : 1;
+        drawGrid(ctx, grid, cellSize);
+      }
+    });
+
+    // Simulation control: Start/Stop run the game on a timer, Step advances one generation,
+    // Clear empties the grid, Random fills it with a random pattern
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const stepBtn = document.getElementById('step-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const randomBtn = document.getElementById('random-btn');
+
+    const FPS = 10;
+    let intervalId = null;
+
+    function stopSimulation() {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (intervalId !== null) return; // Already running
+      intervalId = setInterval(() => {
+        grid = nextGeneration(grid);
+        drawGrid(ctx, grid, cellSize);
+      }, 1000 / FPS);
+    });
+
+    stopBtn.addEventListener('click', () => {
+      stopSimulation();
+    });
+
+    stepBtn.addEventListener('click', () => {
+      stopSimulation();
+      grid = nextGeneration(grid);
+      drawGrid(ctx, grid, cellSize);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      stopSimulation();
+      grid = createGrid(rows, cols);
+      drawGrid(ctx, grid, cellSize);
+    });
+
+    randomBtn.addEventListener('click', () => {
+      stopSimulation();
+      grid = createGrid(rows, cols);
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          grid[i][j] = Math.random() < 0.5 ? 1 : 0;
+        }
+      }
+      drawGrid(ctx, grid, cellSize);
+    });
+  </script>
+</body>
+</html>
