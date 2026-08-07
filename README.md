@@ -388,12 +388,6 @@ Take a moment to reflect on what you just built — jot down notes or share with
 | Suggestions are irrelevant | Prompt too vague | Add constraints and context; iterate the comment/prompt |
 | Grid too big / slow | Canvas too large | Ask Copilot to reduce grid size or cell size |
 
-### Keeping everyone on the same page
-
-- Share the **exact prompts** from each step on a slide so participants can copy them.
-- Have a **finished reference `index.html`** ready to share if someone gets stuck (see Appendix B for how to prepare it).
-- Encourage participants to **rephrase prompts** rather than copy the reference — the point is practicing Copilot, not finishing fast.
-
 ---
 
 ## Appendix A — No-VS-Code fallback
