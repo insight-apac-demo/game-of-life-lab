@@ -1,0 +1,10 @@
+{
+  "github.copilot.enable": {
+    "*": true,
+    "html": true,
+    "javascript": true,
+    "css": true,
+    "markdown": true,
+    "plaintext": true
+  }
+}
